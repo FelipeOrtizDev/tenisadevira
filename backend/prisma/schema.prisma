@@ -1,0 +1,121 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relacionamentos
+  favorites UserFavorite[]
+  preferences UserPreference[]
+
+  @@map("users")
+}
+
+model Sneaker {
+  id          String   @id @default(cuid())
+  name        String
+  brand       String
+  model       String
+  description String?
+  imageUrl    String?
+  style       String?  // streetwear, esportivo, social, etc.
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relacionamentos
+  prices    Price[]
+  favorites UserFavorite[]
+
+  @@map("sneakers")
+}
+
+model Store {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  url       String
+  logoUrl   String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relacionamentos
+  prices Price[]
+
+  @@map("stores")
+}
+
+model Price {
+  id         String   @id @default(cuid())
+  sneakerId  String
+  storeId    String
+  price      Decimal  @db.Decimal(10, 2)
+  originalPrice Decimal? @db.Decimal(10, 2) // preço original (se houver desconto)
+  currency   String   @default("BRL")
+  productUrl String   // URL para compra
+  isAvailable Boolean @default(true)
+  lastChecked DateTime @default(now())
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  // Relacionamentos
+  sneaker Sneaker @relation(fields: [sneakerId], references: [id], onDelete: Cascade)
+  store   Store   @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@unique([sneakerId, storeId])
+  @@map("prices")
+}
+
+model UserFavorite {
+  id        String   @id @default(cuid())
+  userId    String
+  sneakerId String
+  createdAt DateTime @default(now())
+
+  // Relacionamentos
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sneaker Sneaker @relation(fields: [sneakerId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, sneakerId])
+  @@map("user_favorites")
+}
+
+model UserPreference {
+  id           String   @id @default(cuid())
+  userId       String
+  preferredBrands String[] // array de marcas preferidas
+  preferredStyles String[] // array de estilos preferidos
+  maxPrice     Decimal? @db.Decimal(10, 2)
+  minPrice     Decimal? @db.Decimal(10, 2)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Relacionamentos
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId])
+  @@map("user_preferences")
+}
+
+model SearchHistory {
+  id        String   @id @default(cuid())
+  query     String
+  userId    String?  // opcional, para usuários não logados
+  results   Int      @default(0) // número de resultados encontrados
+  createdAt DateTime @default(now())
+
+  @@map("search_history")
+}
